@@ -45,9 +45,9 @@ Son solo 4 acciones a propósito: cada action que se registra ocupa espacio en l
    ```
    | Variable | Valor |
    |---|---|
-   | `SOLANA_RPC_URL` | `https://api.devnet.solana.com` |
+   | `SOLANA_RPC_URL` (o `RPC_URL`) | `https://api.devnet.solana.com` |
    | `CASHOUT_PROGRAM_ID` | `7nrJPFyaGoRgDpGi4hakZ2sX9smCpoTUnLEhm4oxgQrX` |
-   | `OWNER_WALLET` | Tu wallet de Phantom, para preguntar "mis reservas" |
+   | `OWNER_WALLET` (o `OWNER`) | Tu wallet de Phantom, para preguntar "mis reservas" |
    | `LLM_BASE_URL` | `http://localhost:1234/v1`, o `http://<IP>:1234/v1` si LM Studio corre en otra máquina de tu red |
    | `LLM_MODEL` | El identificador del modelo que muestra LM Studio |
    | `SOLANA_PRIVATE_KEY` | Opcional; sin ella se usa una wallet efímera, porque todo es lectura |
@@ -60,8 +60,8 @@ Son solo 4 acciones a propósito: cada action que se registra ocupa espacio en l
 
 ```bash
 # 1) Probar las tools SIN modelo: ejecuta cada action contra el RPC y muestra el JSON
-npm run probar
-RESERVA_RECEPTOR=<wallet_receptor> npm run probar
+npx tsx src/prueba.ts
+RESERVA_RECEPTOR=<wallet_receptor> npx tsx src/prueba.ts
 
 # 2) Conversar con el agente (requiere LM Studio encendido)
 npm start
@@ -84,6 +84,16 @@ Una reserva cobrada o cancelada **se cierra on-chain** (aporte 2 del proyecto), 
 ## Cómo se comprobó
 
 - `npm run typecheck`: compila sin errores.
-- `npm run probar` contra un validador local con datos sembrados (config, 1 comercio, 2 reservas, 1 verificada): las 4 tools devuelven los datos correctos.
+- `npx tsx src/prueba.ts` contra un validador local con datos sembrados (config, 1 comercio, 2 reservas, 1 verificada): las 4 tools devuelven los datos correctos.
 - `npm start` contra un servidor compatible con OpenAI que simula al modelo. Se verificó que se envían las 4 tools con `temperature: 0`, que el modelo puede pedir una tool, que el resultado vuelve al modelo y que la respuesta final sale sin las etiquetas `<think>`.
 - Sin LM Studio encendido, el agente avisa: *"No hay conexión con el modelo… ¿Está LM Studio con el servidor encendido?"*.
+
+## Evidencias para la entrega del taller 1
+
+| Evidencia | Cómo obtenerla |
+|---|---|
+| Salida de la prueba directa (sin modelo) | `npx tsx src/prueba.ts`, captura de la terminal |
+| Respuestas del asistente comparadas con la app | Preguntar en `npm start` "¿cuáles son mis reservas?" y compararlo con "Mis reservas" del frontend |
+| Caso sin registro | Preguntar por una reserva que no existe (por ejemplo, una ya cobrada): el agente responde que no hay reserva activa (`existe: false`) |
+
+No se incluye el `.env` real ni ninguna credencial.

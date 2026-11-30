@@ -2,20 +2,20 @@
  * Prueba las tools del plugin Cashout SIN modelo de lenguaje: ejecuta cada
  * action directamente contra el RPC y muestra el JSON que recibiría el LLM.
  *
- *   npm run probar
- *   RESERVA_RECEPTOR=<wallet> npm run probar
+ *   npx tsx src/prueba.ts        (o: npm run prueba)
+ *   RESERVA_RECEPTOR=<wallet> npx tsx src/prueba.ts
  */
 import "dotenv/config";
 
 import { executeAction } from "solana-agent-kit";
 
-import { crearAgenteSolana } from "../src/agente";
+import { crearAgenteSolana } from "./agente";
 
 async function main() {
   const agent = crearAgenteSolana();
   console.log(`RPC: ${agent.connection.rpcEndpoint}\n`);
 
-  const owner = process.env.OWNER_WALLET?.trim();
+  const owner = (process.env.OWNER_WALLET ?? process.env.OWNER)?.trim();
   const receptor = process.env.RESERVA_RECEPTOR?.trim();
   const casos: [string, Record<string, unknown>][] = [
     ["CASHOUT_RESUMEN_PROTOCOLO", {}],

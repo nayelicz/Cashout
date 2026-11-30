@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
-    "probar": "tsx scripts/probar-tools.ts",
+    "prueba": "tsx src/prueba.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

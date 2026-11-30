@@ -224,7 +224,7 @@ En la carpeta [`agente/`](agente/) hay un agente con **Solana Agent Kit v2**, un
 
 ```bash
 cd agente && cp .env.example .env && npm install
-npm run probar   # tools sin modelo, directo contra Devnet
+npx tsx src/prueba.ts   # tools sin modelo, directo contra Devnet
 npm start        # conversación (con LM Studio encendido en :1234)
 ```
 

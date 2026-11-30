@@ -24,7 +24,7 @@ import { crearAgenteSolana } from "./agente";
 
 const baseURL = process.env.LLM_BASE_URL ?? "http://localhost:1234/v1";
 const model = process.env.LLM_MODEL ?? "qwen/qwen3-8b";
-const owner = process.env.OWNER_WALLET?.trim();
+const owner = (process.env.OWNER_WALLET ?? process.env.OWNER)?.trim();
 
 const SYSTEM = `Eres el asistente de Cashout, un protocolo de remesas en Solana (Devnet):
 el remitente bloquea tokens en una reserva (escrow), aprueba la identidad del receptor y

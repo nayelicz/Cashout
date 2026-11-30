@@ -56,6 +56,18 @@ Son solo 4 acciones a propósito: cada action que se registra ocupa espacio en l
    npm install
    ```
 
+### Alternativa: API compatible con Chat Completions
+
+La guía del taller también permite usar una API remota compatible con Chat Completions. Como en el equipo de desarrollo los modelos locales no alcanzaron a cargar (Bonsai 27B superó los 8 minutos y Qwen3.5 4B no se pudo cargar), la demo final se hizo con **Groq** y el modelo **`qwen/qwen3.8-27b`** (con tools y reasoning). El código es el mismo; solo cambian tres variables del `.env`:
+
+```
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=qwen/qwen3.8-27b
+LLM_API_KEY=gsk_...        # en .env, nunca en el repositorio
+```
+
+Con LM Studio (puerto 1235 en esta instalación) basta con `LLM_BASE_URL=http://localhost:1235/v1` y `LLM_MODEL=<id del modelo>`; el id se consulta con `curl http://localhost:1235/v1/models`.
+
 ## Ejecución
 
 ```bash

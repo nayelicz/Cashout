@@ -86,7 +86,7 @@ async function main() {
 
     const started = Date.now();
     const elapsed = () => `${Math.round((Date.now() - started) / 1000)}s`;
-    console.log("  ⏳ pensando… (la primera respuesta tarda más mientras LM Studio carga el modelo)");
+    console.log("  ⏳ pensando… (con un modelo local, la primera respuesta tarda más mientras se carga)");
     const ticker = setInterval(() => console.log(`  ⏳ sigue trabajando… ${elapsed()}`), 20_000);
 
     try {

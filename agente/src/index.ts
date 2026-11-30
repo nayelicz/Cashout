@@ -84,6 +84,11 @@ async function main() {
     if (!question) continue;
     if (["salir", "exit", "quit"].includes(question.toLowerCase())) break;
 
+    const started = Date.now();
+    const elapsed = () => `${Math.round((Date.now() - started) / 1000)}s`;
+    console.log("  ⏳ pensando… (la primera respuesta tarda más mientras LM Studio carga el modelo)");
+    const ticker = setInterval(() => console.log(`  ⏳ sigue trabajando… ${elapsed()}`), 20_000);
+
     try {
       const stream = await agent.stream(
         { messages: [new HumanMessage(question)] },
@@ -94,13 +99,13 @@ async function main() {
         if ("agent" in chunk) {
           for (const m of chunk.agent.messages as BaseMessage[]) {
             const calls = (m as { tool_calls?: { name: string; args: unknown }[] }).tool_calls ?? [];
-            for (const call of calls) console.log(`  🔧 ${call.name} ${JSON.stringify(call.args)}`);
+            for (const call of calls) console.log(`  🔧 ${call.name} ${JSON.stringify(call.args)} (${elapsed()})`);
             const text = stripThinking(textOf(m));
             if (text) answer = text;
           }
         }
       }
-      console.log(`\nAgente › ${answer || "(sin respuesta)"}\n`);
+      console.log(`\nAgente › ${answer || "(sin respuesta)"}\n  (${elapsed()})\n`);
     } catch (e) {
       const msg = (e as Error).message;
       if (/ECONNREFUSED|fetch failed|Connection error/i.test(msg)) {
@@ -108,6 +113,8 @@ async function main() {
       } else {
         console.error(`\n✕ ${msg}\n`);
       }
+    } finally {
+      clearInterval(ticker);
     }
   }
   if (!closed) rl.close();

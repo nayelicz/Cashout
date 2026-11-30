@@ -15,13 +15,14 @@ async function main() {
   const agent = crearAgenteSolana();
   console.log(`RPC: ${agent.connection.rpcEndpoint}\n`);
 
-  const owner = (process.env.OWNER_WALLET ?? process.env.OWNER)?.trim();
+  const owner = (process.env.OWNER_WALLET || process.env.OWNER || "").trim();
   const receptor = process.env.RESERVA_RECEPTOR?.trim();
   const casos: [string, Record<string, unknown>][] = [
     ["CASHOUT_RESUMEN_PROTOCOLO", {}],
     ["CASHOUT_LISTAR_COMERCIOS", { soloActivos: false }],
     ["CASHOUT_LISTAR_RESERVAS", owner ? { remitente: owner } : {}],
-    ["CASHOUT_CONSULTAR_RESERVA", receptor ? { receptor } : { pda: "11111111111111111111111111111111" }],
+    // Caso sin registro por defecto: la reserva de la demo ya se cobró y su cuenta se cerró.
+    ["CASHOUT_CONSULTAR_RESERVA", receptor ? { receptor } : { pda: "Feun9GyBvPuGNk5cqkkaSDEsHxXA5VDrraPpkZPGABS" }],
   ];
 
   for (const [name, input] of casos) {

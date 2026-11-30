@@ -27,8 +27,8 @@ let cached: { key: string; program: CashoutProgram } | null = null;
 
 /** Programa Anchor de solo lectura sobre la conexión del agente. */
 export function getProgram(connection: Connection): CashoutProgram {
-  const idlPath = process.env.CASHOUT_IDL_PATH ?? DEFAULT_IDL;
-  const key = `${connection.rpcEndpoint}|${idlPath}|${process.env.CASHOUT_PROGRAM_ID ?? ""}`;
+  const idlPath = process.env.CASHOUT_IDL_PATH || DEFAULT_IDL;
+  const key = `${connection.rpcEndpoint}|${idlPath}|${process.env.CASHOUT_PROGRAM_ID || ""}`;
   if (cached?.key === key) return cached.program;
 
   const idl = JSON.parse(readFileSync(idlPath, "utf8")) as Idl & { address: string };

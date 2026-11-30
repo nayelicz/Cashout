@@ -2,6 +2,11 @@ import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 
+const Cashback = dynamic(
+  () => import("@/components/Cashback").then((m) => m.Cashback),
+  { ssr: false, loading: () => null }
+);
+
 const MerchantCashout = dynamic(
   () => import("@/components/MerchantCashout").then((m) => m.MerchantCashout),
   { ssr: false, loading: () => null }
@@ -62,6 +67,28 @@ export default function MerchantPage() {
         }}
       >
         <MerchantCashout />
+      </div>
+
+      <h2
+        id="cashback"
+        style={{ margin: "40px 0 8px", fontSize: 20, fontWeight: 700, color: fg }}
+      >
+        Cashback del comercio
+      </h2>
+      <p style={{ margin: "0 0 20px", fontSize: 14, lineHeight: 1.55, color: fgMuted }}>
+        Token-2022 propio del comercio. En cada cobro, el receptor recibe un porcentaje del monto como
+        cashback, en la misma transacción que{" "}
+        <code style={{ color: accent, fontFamily: mono.style.fontFamily, fontSize: 13 }}>validate_cashout</code>.
+      </p>
+      <div
+        style={{
+          padding: "24px",
+          border: `1px solid ${border}`,
+          borderRadius: 12,
+          background: "#151223",
+        }}
+      >
+        <Cashback />
       </div>
     </main>
   );

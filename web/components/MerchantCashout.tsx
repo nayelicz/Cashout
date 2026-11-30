@@ -11,7 +11,8 @@
 
 import { friendlyError } from "@/lib/errors";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { Transaction } from "@solana/web3.js";
+import { PublicKey, Transaction } from "@solana/web3.js";
+import { agregarCashbackAlCobro, leerConfig, leerReserva } from "@/lib/lealtad";
 import { useCallback, useState } from "react";
 import { ConnectButton } from "./ConnectButton";
 
@@ -33,6 +34,8 @@ export function MerchantCashout() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
+  const [beneficiario, setBeneficiario] = useState("");
+  const [cashbackMsg, setCashbackMsg] = useState<string | null>(null);
 
   const handleCashout = useCallback(async () => {
     if (!publicKey || !connected || !pda.trim()) return;
@@ -41,6 +44,7 @@ export function MerchantCashout() {
     setError(null);
     setMessage(null);
     setSignature(null);
+    setCashbackMsg(null);
 
     try {
       const res = await fetch(
@@ -69,24 +73,50 @@ export function MerchantCashout() {
 
       const tx = Transaction.from(Buffer.from(data.transaction, "base64"));
 
+      // Día 2 · cashback: si el comercio configuró su token, el cashback va en
+      // la MISMA transacción que validate_cashout (ambos ocurren o ninguno).
+      const config = leerConfig(publicKey);
+      let cashback: Awaited<ReturnType<typeof agregarCashbackAlCobro>> = null;
+      if (beneficiario.trim() && !config) {
+        throw new Error("Para dar cashback primero configura tu token en la sección Cashback.");
+      }
+      if (config) {
+        const reserva = await leerReserva(connection, new PublicKey(pda.trim()));
+        cashback = await agregarCashbackAlCobro({
+          connection,
+          tx,
+          comercio: publicKey,
+          config,
+          reserva,
+          beneficiario: beneficiario.trim() ? new PublicKey(beneficiario.trim()) : undefined,
+        });
+      }
+
       setStatus("signing");
       const sig = await sendTransaction(tx, connection);
 
       setStatus("confirming");
       const { blockhash, lastValidBlockHeight } =
         await connection.getLatestBlockhash();
-      await connection.confirmTransaction(
+      const conf = await connection.confirmTransaction(
         { signature: sig, blockhash, lastValidBlockHeight },
         "confirmed"
       );
+      if (conf.value.err) {
+        throw new Error(`La transacción falló on-chain: ${JSON.stringify(conf.value.err)}`);
+      }
 
       setSignature(sig);
+      if (cashback) {
+        const b = cashback.beneficiario.toBase58();
+        setCashbackMsg(`Cashback: ${cashback.texto} → ${b.slice(0, 4)}…${b.slice(-4)}`);
+      }
       setStatus("done");
     } catch (err) {
       setStatus("error");
       setError(friendlyError(err));
     }
-  }, [publicKey, connected, pda, connection, sendTransaction]);
+  }, [publicKey, connected, pda, beneficiario, connection, sendTransaction]);
 
   const statusLabel: Record<Status, string> = {
     idle: "Liquidar reserva",
@@ -140,6 +170,36 @@ export function MerchantCashout() {
         />
       </label>
 
+      <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span
+          style={{
+            fontSize: 12,
+            color: accent,
+            fontFamily: "ui-monospace, monospace",
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+          }}
+        >
+          Wallet que recibe el cashback (opcional)
+        </span>
+        <input
+          type="text"
+          value={beneficiario}
+          onChange={(e) => setBeneficiario(e.target.value)}
+          placeholder="Vacío = el receptor de la remesa"
+          disabled={isLoading || isDone}
+          style={{
+            padding: "12px 14px",
+            background: surface,
+            border: `1px solid ${border}`,
+            borderRadius: 8,
+            color: fg,
+            fontSize: 13,
+            fontFamily: "ui-monospace, monospace",
+          }}
+        />
+      </label>
+
       {message && (
         <p style={{ margin: 0, fontSize: 13, color: fgMuted, lineHeight: 1.5 }}>
           {message}
@@ -174,9 +234,15 @@ export function MerchantCashout() {
         </p>
       )}
 
+      {cashbackMsg && (
+        <p style={{ margin: 0, fontSize: 13, color: accent, fontFamily: "ui-monospace, monospace" }}>
+          🎁 {cashbackMsg}
+        </p>
+      )}
+
       {signature && (
         <a
-          href={`https://solscan.io/tx/${signature}?cluster=devnet`}
+          href={`https://explorer.solana.com/tx/${signature}?cluster=devnet`}
           target="_blank"
           rel="noopener noreferrer"
           style={{
@@ -186,7 +252,7 @@ export function MerchantCashout() {
             fontFamily: "ui-monospace, monospace",
           }}
         >
-          {signature.slice(0, 12)}…{signature.slice(-8)} ↗ Solscan
+          {signature.slice(0, 12)}…{signature.slice(-8)} ↗ Explorer
         </a>
       )}
 

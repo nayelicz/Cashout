@@ -229,3 +229,44 @@ npm start        # conversación (con LM Studio encendido en :1234)
 ```
 
 Detalles, configuración de LM Studio y cómo se probó: [`agente/README.md`](agente/README.md).
+
+### Día 2: Tokens SPL y Token Extensions (cashback del comercio)
+
+El comercio crea su propio **token de cashback con Token-2022** y, en cada cobro, el receptor recibe un porcentaje del monto **en la misma transacción que `validate_cashout`**. El programa de Rust, su IDL y sus cuentas **no cambian**: todo se integra desde el frontend, igual que en la guía del taller.
+
+| Guía (registro de ventas) | Cashout |
+|---|---|
+| El negocio crea el token y la reserva | El **comercio** crea su token en `/merchant` → *Cashback del comercio* |
+| Venta con cashback (`registrar_venta` + ATA + transferencia) | **Cobro con cashback** (`validate_cashout` + ATA del receptor + `transferChecked`) |
+| Devolución con recuperación (permanent delegate) | **Recuperar cashback** (el comercio, como permanent delegate) |
+| Configuración en `localStorage` (`cashback:<wallet>`) | Igual |
+
+**Token-2022 y extensiones** ([`web/lib/cashback.ts`](web/lib/cashback.ts)):
+
+| Extensión | Uso |
+|---|---|
+| `MetadataPointer` | Apunta al propio mint |
+| `TokenMetadata` | Nombre y símbolo en el mint (p. ej. "Cashback Cashout", `CSHB`), sin URI externa |
+| `PermanentDelegate` | El comercio puede recuperar tokens de cualquier cuenta de ese mint |
+
+2 decimales · 1,000,000 de reserva a la ATA del comercio · sin freeze authority · todo con `TOKEN_2022_PROGRAM_ID`.
+
+**Archivos:**
+
+| Archivo | Responsabilidad |
+|---|---|
+| `web/lib/cashback.ts` | Funciones puras: `aBase`, `aTokens`, `cashbackBase` (redondeo hacia abajo, valida 0–100 %), `ata`, `ixsCrearToken`, `ixsCashback`, `ixRecuperar` |
+| `web/lib/lealtad.ts` | Operaciones firmadas y config en `localStorage`: `crearTokenCashback`, `agregarCashbackAlCobro`, `recuperarCashback`, `saldoCashback`, `enviarTx`/`confirmarEnvio` (revisa `err`) |
+| `web/components/Cashback.tsx` | Vista: crear token o usar uno existente, porcentaje, saldo de cualquier wallet (sin firma), recuperar |
+| `web/components/MerchantCashout.tsx` | Campo opcional *wallet que recibe el cashback* (por defecto el receptor) y aviso del cashback pagado |
+
+**Quién firma:** crear token → comercio + keypair del mint · cobro con cashback → comercio · recuperar → comercio (permanent delegate) · consultar saldo → nadie. El receptor nunca firma.
+
+**Prueba (validador local):** remesa de 45 con 5 % → el receptor recibe **2.25 CSHB** en la misma transacción del cobro · repetir el cobro se rechaza y no paga cashback otra vez · recuperar devuelve los 2.25 a la reserva sin firma del receptor · porcentaje 120 se rechaza.
+
+**Limitaciones (las mismas que señala la guía):**
+- `PermanentDelegate` es más amplio que una devolución: el comercio puede mover tokens de cualquier cuenta de ese mint y el titular no puede revocarlo.
+- No hay comprobante por cobro: la recuperación es manual (cantidad o saldo), no se liga a un cobro específico.
+- Atomicidad limitada: el programa no exige cashback; solo ocurre cuando el frontend lo agrega a la transacción.
+- La configuración vive en `localStorage`; el mint y los saldos siguen en la red aunque se cambie de navegador.
+- En `solana-test-validator` 3.0 la metadata de Token-2022 falla con *Failed to reallocate account data* si está activa la feature SIMD-0219 (`CxeBn9…eMocM`); la prueba local se corrió con `--deactivate-feature CxeBn9PVeeXbmjbNwLv6U4C6svNxnC4JX6mfkvgeMocM`.

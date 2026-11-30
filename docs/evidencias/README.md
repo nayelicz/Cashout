@@ -17,6 +17,7 @@ Program ID: `7nrJPFyaGoRgDpGi4hakZ2sX9smCpoTUnLEhm4oxgQrX`
 | `08b-confirmar-cobro.png` | Phantom mostrando el cobro: +9.975 tokens al comercio |
 | `08-cobro-comercio.png` | `validate_cashout` completado desde `/merchant` (99.75 % comercio, 0.25 % tesorería) |
 | `11-agente-prueba-directa.png` | **Día 1 · Agente**: `npx tsx src/prueba.ts` contra Devnet: comercios, reservas del remitente y caso sin registro (`existe: false`) |
+| `12-agente-comercios.png` | **Día 1 · Agente**: "¿Cuántos comercios hay?" → el modelo llama `CASHOUT_RESUMEN_PROTOCOLO` y responde con el dato on-chain (1 comercio activo) |
 | `token-de-prueba.png` | `yarn demo-token:devnet`: token SPL de prueba repartido |
 | `cancelacion-devnet.txt` | Baja condicionada: rechazo `WaitUntilExpiration` y `cancel_reservation` exitoso + historial de la reserva |
 | `pruebas-localnet.txt` | Salida de la suite de 24 pruebas |

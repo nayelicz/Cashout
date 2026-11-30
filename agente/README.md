@@ -100,6 +100,19 @@ Una reserva cobrada o cancelada **se cierra on-chain** (aporte 2 del proyecto), 
 - `npm start` contra un servidor compatible con OpenAI que simula al modelo. Se verificó que se envían las 4 tools con `temperature: 0`, que el modelo puede pedir una tool, que el resultado vuelve al modelo y que la respuesta final sale sin las etiquetas `<think>`.
 - Sin LM Studio encendido, el agente avisa: *"No hay conexión con el modelo… ¿Está LM Studio con el servidor encendido?"*.
 
+## Resultado en Devnet
+
+![Conversación con el agente](../docs/evidencias/13-agente-conversacion.png)
+
+| Pregunta | Tool usada | Respuesta | Coincide con la app |
+|---|---|---|---|
+| ¿Cuántos comercios hay? | `CASHOUT_RESUMEN_PROTOCOLO` | 1 comercio, activo | ✅ comercio `HHmH…yHpc` registrado |
+| ¿Cuáles son mis reservas? | `CASHOUT_LISTAR_RESERVAS` (remitente = `OWNER`) | No hay reservas activas | ✅ "Mis reservas" muestra 0 tras el cobro |
+| ¿Cuánto tiene la tesorería? | `CASHOUT_RESUMEN_PROTOCOLO` | 0.025 del token `CtKs…6pbL` | ✅ 0.25 % del cobro de 10 tokens |
+| ¿Se puede cobrar la reserva `Feun9Gy…`? | `CASHOUT_CONSULTAR_RESERVA` | No: no hay reserva activa (ya se cobró) | ✅ caso sin registro |
+
+Prueba directa sin modelo: [`docs/evidencias/11-agente-prueba-directa.png`](../docs/evidencias/11-agente-prueba-directa.png)
+
 ## Evidencias para la entrega del taller 1
 
 | Evidencia | Cómo obtenerla |

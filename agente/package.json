@@ -1,0 +1,28 @@
+{
+  "name": "cashout-agente",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agente de IA (Solana Agent Kit + LLM local) que lee el estado del programa Cashout en Devnet por RPC",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "probar": "tsx scripts/probar-tools.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.32.1",
+    "@langchain/core": "0.3.80",
+    "@langchain/langgraph": "0.4.10",
+    "@langchain/openai": "0.6.17",
+    "@solana/web3.js": "^1.98.2",
+    "bs58": "^6.0.0",
+    "dotenv": "^16.4.5",
+    "solana-agent-kit": "2.0.10",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

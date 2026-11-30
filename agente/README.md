@@ -1,0 +1,89 @@
+# Agente Cashout (día 1: agentes + RPC)
+
+Agente de IA que responde en lenguaje natural sobre el estado **on-chain** del programa Cashout en Devnet. Usa:
+
+- **Solana Agent Kit v2**, con un plugin propio (`src/plugins/cashout`).
+- **LM Studio** como motor de inferencia local (API compatible con OpenAI), con **temperatura 0** para tener respuestas deterministas.
+- **LangGraph** (agente ReAct): el modelo decide qué herramienta usar y con qué parámetros.
+- El **IDL de este despliegue** (`web/idl/remesa_liquidez.json`), para leer las cuentas `Config`, `MerchantAccount` y `TurnReservation` por RPC.
+
+El agente es **de solo lectura**: no firma ni envía transacciones.
+
+```
+LM Studio (modelo con tool use + reasoning)
+     ⇅  http://localhost:1234/v1
+LangGraph  ──  tools generadas desde las actions
+     ⇅
+Solana Agent Kit + plugin Cashout  ──  IDL desplegado
+     ⇅  RPC (solo lectura)
+Programa Cashout en Devnet (7nrJPFya…oxgQrX)
+```
+
+## Plugin: pares tool + action
+
+Cada capacidad tiene un par de archivos:
+
+- **tool** (`tools/*.ts`): la función que lee el estado por RPC.
+- **action** (`actions/*.ts`): lo que ve el modelo, es decir nombre, descripción, esquema `zod` y ejemplos.
+
+| Action (lo que ve el modelo) | Tool (lo que se ejecuta) | Responde preguntas como |
+|---|---|---|
+| `CASHOUT_RESUMEN_PROTOCOLO` | `resumenProtocolo` | ¿Quién es el admin? ¿Cuántos comercios y reservas hay? ¿Cuánto hay bloqueado y en la tesorería? |
+| `CASHOUT_LISTAR_COMERCIOS` | `listarComercios` | ¿Qué comercios pueden pagar efectivo? |
+| `CASHOUT_LISTAR_RESERVAS` | `listarReservas` | ¿Cuáles son mis reservas? ¿Hay reservas vencidas? (filtros `memcmp` por remitente/receptor) |
+| `CASHOUT_CONSULTAR_RESERVA` | `consultarReserva` | ¿La reserva de esta wallet ya se puede cobrar? |
+
+Son solo 4 acciones a propósito: cada action que se registra ocupa espacio en la **ventana de contexto**, y un modelo local pequeño se satura si se le cargan todas las de Solana Agent Kit.
+
+## Configuración
+
+1. **LM Studio:** descarga un modelo con las capacidades **Tool use** y **Reasoning** (por ejemplo, de la familia Qwen3, en una cuantización que quepa en tu equipo, como Q4_K_M). Cárgalo y enciende el servidor en **Developer → Start Server** (puerto 1234).
+2. **Variables de entorno:**
+   ```bash
+   cd agente
+   cp .env.example .env
+   ```
+   | Variable | Valor |
+   |---|---|
+   | `SOLANA_RPC_URL` | `https://api.devnet.solana.com` |
+   | `CASHOUT_PROGRAM_ID` | `7nrJPFyaGoRgDpGi4hakZ2sX9smCpoTUnLEhm4oxgQrX` |
+   | `OWNER_WALLET` | Tu wallet de Phantom, para preguntar "mis reservas" |
+   | `LLM_BASE_URL` | `http://localhost:1234/v1`, o `http://<IP>:1234/v1` si LM Studio corre en otra máquina de tu red |
+   | `LLM_MODEL` | El identificador del modelo que muestra LM Studio |
+   | `SOLANA_PRIVATE_KEY` | Opcional; sin ella se usa una wallet efímera, porque todo es lectura |
+3. **Dependencias:**
+   ```bash
+   npm install
+   ```
+
+## Ejecución
+
+```bash
+# 1) Probar las tools SIN modelo: ejecuta cada action contra el RPC y muestra el JSON
+npm run probar
+RESERVA_RECEPTOR=<wallet_receptor> npm run probar
+
+# 2) Conversar con el agente (requiere LM Studio encendido)
+npm start
+```
+
+Ejemplo de conversación:
+
+```
+Tú › ¿Cuántos comercios y reservas hay?
+  🔧 CASHOUT_RESUMEN_PROTOCOLO {}
+Agente › Hay 1 comercio activo y 2 reservas activas (1 verificada), con 35.5 tokens bloqueados.
+
+Tú › ¿Cuáles son mis reservas?
+  🔧 CASHOUT_LISTAR_RESERVAS {"remitente":"G5ALA1…E56N"}
+Agente › Tienes 1 reserva de 10 tokens para EdCt…SMSe, verificada y vigente hasta el 27/11.
+```
+
+Una reserva cobrada o cancelada **se cierra on-chain** (aporte 2 del proyecto), así que el agente solo ve las reservas activas. Para el historial de una reserva cerrada, usa `solana transaction-history <PDA> --url devnet`.
+
+## Cómo se comprobó
+
+- `npm run typecheck`: compila sin errores.
+- `npm run probar` contra un validador local con datos sembrados (config, 1 comercio, 2 reservas, 1 verificada): las 4 tools devuelven los datos correctos.
+- `npm start` contra un servidor compatible con OpenAI que simula al modelo. Se verificó que se envían las 4 tools con `temperature: 0`, que el modelo puede pedir una tool, que el resultado vuelve al modelo y que la respuesta final sale sin las etiquetas `<think>`.
+- Sin LM Studio encendido, el agente avisa: *"No hay conexión con el modelo… ¿Está LM Studio con el servidor encendido?"*.

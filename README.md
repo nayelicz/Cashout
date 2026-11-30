@@ -94,6 +94,9 @@ web/                            Frontend Next.js + wallet adapter
   lib/errors.ts                 ← errores del programa en español
 scripts/                        demo-token, register-merchants, e2e (Devnet)
 migrations/deploy.ts            initialize_config tras desplegar
+agente/                         Agente de IA (día 1): Solana Agent Kit + LM Studio, lee el estado por RPC
+  src/plugins/cashout/tools/    ← funciones de lectura (RPC + IDL)
+  src/plugins/cashout/actions/  ← lo que ve el modelo (nombre, descripción, esquema)
 docs/evidencias/                Capturas y salida de pruebas
 ```
 
@@ -205,3 +208,24 @@ Baja condicionada en Devnet: [`docs/evidencias/cancelacion-devnet.txt`](docs/evi
 - **Lockfile:** se fijaron `blake3 1.8.2`, `proc-macro-crate 3.3.0`, `indexmap 2.11.4` y `unicode-segmentation 1.12.0` porque sus versiones más nuevas requieren Rust/Cargo ≥ 1.85 (edition 2024), y el `cargo-build-sbf` de platform-tools v1.51 usa Cargo 1.84.
 - La PDA de la reserva se deriva del receptor: **una reserva activa por receptor a la vez**. El cierre al cobrar (aporte 2) es lo que permite reutilizarla.
 - `mark_verified` lo firma el remitente: en el proyecto base, su backend es quien valida la identidad (World ID) fuera de la cadena.
+
+## 10. Extensiones del bootcamp
+
+### Día 1: agente de IA que lee el estado por RPC
+
+En la carpeta [`agente/`](agente/) hay un agente con **Solana Agent Kit v2**, un **modelo local en LM Studio** (temperatura 0) y un **plugin propio** con 4 pares *tool + action* de solo lectura. Usa el IDL de este despliegue y responde en lenguaje natural:
+
+| Pregunta | Action que usa el modelo |
+|---|---|
+| ¿Quién es el admin? ¿Cuántos comercios y reservas hay? ¿Cuánto hay en la tesorería? | `CASHOUT_RESUMEN_PROTOCOLO` |
+| ¿Qué comercios pueden pagar efectivo? | `CASHOUT_LISTAR_COMERCIOS` |
+| ¿Cuáles son mis reservas? ¿Hay vencidas? | `CASHOUT_LISTAR_RESERVAS` |
+| ¿La reserva de esta wallet ya se puede cobrar? | `CASHOUT_CONSULTAR_RESERVA` |
+
+```bash
+cd agente && cp .env.example .env && npm install
+npm run probar   # tools sin modelo, directo contra Devnet
+npm start        # conversación (con LM Studio encendido en :1234)
+```
+
+Detalles, configuración de LM Studio y cómo se probó: [`agente/README.md`](agente/README.md).

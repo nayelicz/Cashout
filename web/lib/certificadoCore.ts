@@ -64,7 +64,9 @@ export type DatosComprobante = {
  * - Attributes: cobro, hito y reserva (liga el comprobante con su cobro).
  *   Se mantienen cortos: el comprobante va en la misma transacción que
  *   validate_cashout y el cashback, y todo debe caber en 1232 bytes.
- * - PermanentFreezeDelegate congelado: el comprobante no se puede transferir
+ * - PermanentFreezeDelegate con frozen: true y autoridad UpdateAuthority:
+ *   el comprobante nace congelado (no se transfiere) y solo el comercio,
+ *   como autoridad de la colección, puede descongelarlo.
  * Firmantes: comercio (autoridad de la colección y pagador) + keypair del Asset.
  */
 export function ixsComprobante(

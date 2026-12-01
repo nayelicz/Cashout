@@ -273,6 +273,8 @@ El comercio crea su propio **token de cashback con Token-2022** y, en cada cobro
 
 ### Día 3: NFTs con Metaplex Core (reconocimientos por cobro)
 
+Guía del taller: [Taller 3: NFTs con Metaplex Core](https://waylearn.gitbook.io/solana-engineering-track-advanced/talleres/taller-3-nfts-con-metaplex-core-reconocimientos-por-compras)
+
 El comercio crea una **colección de Metaplex Core** y, en cada cobro, el receptor recibe un **comprobante NFT** (un Asset de Core) **en la misma transacción que `validate_cashout` y el cashback**. Los cobros **1, 3 y 5** de cada wallet se llaman **"Reconocimiento N cobros"**. El programa de Rust y su IDL **no cambian**.
 
 | Guía (registro de ventas) | Cashout |
@@ -280,8 +282,10 @@ El comercio crea una **colección de Metaplex Core** y, en cada cobro, el recept
 | El negocio crea la colección con la URI de su metadata | El **comercio** crea "Reconocimientos <comercio>" en `/merchant` → *Reconocimientos del comercio* |
 | Venta + reconocimiento al llegar a 1, 3 o 5 compras, en una sola transacción | **Cobro + cashback + comprobante** en una sola transacción; los cobros 1, 3 y 5 son reconocimientos |
 | El contador de compras se lee de la cuenta del cliente | Cashout no guarda contador (la reserva se cierra al cobrarse): el número de cobro se calcula **contando los comprobantes de esa wallet en la colección** |
-| Attributes + `PermanentFreezeDelegate` congelado | Igual: atributos `cobro`, `hito` y `reserva`; el comprobante no se puede transferir |
+| Attributes + `PermanentFreezeDelegate` congelado | Igual: atributos `cobro`, `hito` y `reserva`; el comprobante nace congelado |
 | Configuración en `localStorage` (`reconocimientos:<wallet>`) | Igual |
+| Pendientes: clientes que cumplen un hito sin haberlo recibido se emiten aparte | No aplica: el comprobante se emite en el mismo cobro, así que no quedan hitos pendientes |
+| URI HTTPS de máximo 200 caracteres | Máximo 100, para que la transacción del cobro quepa en 1232 bytes |
 
 **Metadata:** [`docs/nft/metadata.json`](docs/nft/metadata.json) con la imagen [`docs/nft/reconocimiento.png`](docs/nft/reconocimiento.png), servidas desde GitHub (raw). Es la URI por defecto al crear la colección.
 
@@ -302,7 +306,19 @@ El comercio crea una **colección de Metaplex Core** y, en cada cobro, el recept
 
 **Prueba sin red** (`cd web && npx tsx scripts/prueba-dia3.ts`): hitos y nombres, conteo por wallet, conversión de la URI de GitHub, y la **transacción completa del cobro** (validate_cashout + cashback + comprobante): 2 firmantes y ~1,150 bytes de los 1,232 permitidos, dentro de la colección, con el owner y los atributos correctos.
 
+**Qué guarda Core, qué verifica el programa y quién conserva el congelamiento:**
+- **Metaplex Core** guarda cada comprobante en una sola cuenta (el Asset): nombre, propietario, referencia a la colección, URI y los plugins `Attributes` (`cobro`, `hito`, `reserva`) y `PermanentFreezeDelegate`. El JSON público (nombre, descripción e imagen) vive fuera de la cuenta, en la URI.
+- **El programa de Cashout** verifica el cobro: que el comercio esté registrado y activo, que la reserva esté aprobada y vigente, y que se reparta el monto (99.75 % al comercio, 0.25 % a la tesorería). **No** verifica el comprobante ni el número de cobro: esos datos los escribe el comercio desde el frontend.
+- **La autoridad de congelamiento** la conserva el comercio: el plugin usa la autoridad `UpdateAuthority`, que es la wallet del comercio que creó la colección. El comprobante nace congelado y solo el comercio puede descongelarlo. «Permanent» describe el plugin, no un bloqueo irreversible.
+
+**Cuándo no se emite:**
+- Si el comercio no tiene colección configurada, el cobro se hace sin comprobante.
+- Si la reserva ya tiene comprobante en la colección, el frontend no la envía.
+- Si se intenta cobrar otra vez la misma reserva, el programa rechaza `validate_cashout` y, como todo va en una transacción, tampoco se emite comprobante ni cashback.
+
 **Limitaciones:**
+- La comprobación de duplicados y el conteo se hacen en el frontend antes de enviar; dos cobros simultáneos de la misma wallet podrían recibir el mismo número de cobro.
+- Borrar la configuración local no borra la colección ni los comprobantes.
 - El conteo depende de la colección: si se usa otra colección, el conteo empieza de nuevo.
 - La transacción del cobro va cerca del límite de tamaño: por eso los atributos son cortos y la URI de metadata acepta máximo 100 caracteres.
 - Como en el día 2, el programa no exige el comprobante: solo ocurre cuando el frontend lo agrega. Si se agrega, todo es atómico: no puede haber comprobante sin cobro.

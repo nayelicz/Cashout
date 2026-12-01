@@ -1,0 +1,17 @@
+{
+  "name": "Reconocimiento Cashout",
+  "symbol": "CSHR",
+  "description": "Comprobante de cobro en un comercio de Cashout. Los cobros 1, 3 y 5 de cada wallet son reconocimientos.",
+  "image": "https://raw.githubusercontent.com/nayelicz/Cashout/main/docs/nft/reconocimiento.png",
+  "external_url": "https://github.com/nayelicz/Cashout",
+  "attributes": [
+    { "trait_type": "Proyecto", "value": "Cashout" },
+    { "trait_type": "Red", "value": "Devnet" }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      { "uri": "https://raw.githubusercontent.com/nayelicz/Cashout/main/docs/nft/reconocimiento.png", "type": "image/png" }
+    ]
+  }
+}

@@ -270,3 +270,41 @@ El comercio crea su propio **token de cashback con Token-2022** y, en cada cobro
 - Atomicidad limitada: el programa no exige cashback; solo ocurre cuando el frontend lo agrega a la transacción.
 - La configuración vive en `localStorage`; el mint y los saldos siguen en la red aunque se cambie de navegador.
 - En `solana-test-validator` 3.0 la metadata de Token-2022 falla con *Failed to reallocate account data* si está activa la feature SIMD-0219 (`CxeBn9…eMocM`); la prueba local se corrió con `--deactivate-feature CxeBn9PVeeXbmjbNwLv6U4C6svNxnC4JX6mfkvgeMocM`.
+
+### Día 3: NFTs con Metaplex Core (reconocimientos por cobro)
+
+El comercio crea una **colección de Metaplex Core** y, en cada cobro, el receptor recibe un **comprobante NFT** (un Asset de Core) **en la misma transacción que `validate_cashout` y el cashback**. Los cobros **1, 3 y 5** de cada wallet se llaman **"Reconocimiento N cobros"**. El programa de Rust y su IDL **no cambian**.
+
+| Guía (registro de ventas) | Cashout |
+|---|---|
+| El negocio crea la colección con la URI de su metadata | El **comercio** crea "Reconocimientos <comercio>" en `/merchant` → *Reconocimientos del comercio* |
+| Venta + reconocimiento al llegar a 1, 3 o 5 compras, en una sola transacción | **Cobro + cashback + comprobante** en una sola transacción; los cobros 1, 3 y 5 son reconocimientos |
+| El contador de compras se lee de la cuenta del cliente | Cashout no guarda contador (la reserva se cierra al cobrarse): el número de cobro se calcula **contando los comprobantes de esa wallet en la colección** |
+| Attributes + `PermanentFreezeDelegate` congelado | Igual: atributos `cobro`, `hito` y `reserva`; el comprobante no se puede transferir |
+| Configuración en `localStorage` (`reconocimientos:<wallet>`) | Igual |
+
+**Metadata:** [`docs/nft/metadata.json`](docs/nft/metadata.json) con la imagen [`docs/nft/reconocimiento.png`](docs/nft/reconocimiento.png), servidas desde GitHub (raw). Es la URI por defecto al crear la colección.
+
+**Dependencias:** `@metaplex-foundation/mpl-core`, `umi`, `umi-bundle-defaults` y `umi-web3js-adapters`. Umi solo **arma** las instrucciones; la wallet del navegador firma con el wallet adapter, como en el resto de Cashout. Umi 1.6 necesita `@solana/web3.js` ≥ 1.99, así que se actualizó de 1.98.4 a 1.99.0 (misma versión mayor).
+
+**Archivos:**
+
+| Archivo | Responsabilidad |
+|---|---|
+| `web/lib/certificados.ts` | Funciones puras: `HITOS`, `nombreComprobante`, `siguienteCobro` (conteo por wallet), `proximoHito`, `yaTieneComprobante`, `uriMetadata` |
+| `web/lib/certificadoCore.ts` | Instrucciones Core con Umi convertidas a web3.js: `ixsColeccion`, `ixsComprobante`, `leerEmitidos` |
+| `web/lib/reconocimientos.ts` | Config en `localStorage`, `crearColeccion`, `leerComprobantes`, `agregarComprobanteAlCobro` |
+| `web/components/Reconocimientos.tsx` | Vista: crear o usar colección, consultar comprobantes de una wallet (sin firma) y próximo hito |
+| `web/components/MerchantCashout.tsx` | Agrega el comprobante a la transacción del cobro y muestra el reconocimiento emitido |
+| `web/scripts/prueba-dia3.ts` | Prueba sin red (ver abajo) |
+
+**Quién firma:** crear colección → comercio + keypair de la colección · cobro con comprobante → comercio + keypair del Asset nuevo · consultar → nadie. El receptor nunca firma.
+
+**Prueba sin red** (`cd web && npx tsx scripts/prueba-dia3.ts`): hitos y nombres, conteo por wallet, conversión de la URI de GitHub, y la **transacción completa del cobro** (validate_cashout + cashback + comprobante): 2 firmantes y ~1,150 bytes de los 1,232 permitidos, dentro de la colección, con el owner y los atributos correctos.
+
+**Limitaciones:**
+- El conteo depende de la colección: si se usa otra colección, el conteo empieza de nuevo.
+- La transacción del cobro va cerca del límite de tamaño: por eso los atributos son cortos y la URI de metadata acepta máximo 100 caracteres.
+- Como en el día 2, el programa no exige el comprobante: solo ocurre cuando el frontend lo agrega. Si se agrega, todo es atómico: no puede haber comprobante sin cobro.
+- Leer los comprobantes usa `getProgramAccounts` sobre Metaplex Core; con el RPC público de Devnet puede llegar al límite de consultas (si pasa, recarga y reintenta).
+- El comprobante ahora liga cada cobro con su reserva (atributo `reserva`), que era una de las limitaciones del día 2.

@@ -13,6 +13,10 @@ import { friendlyError } from "@/lib/errors";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, Transaction } from "@solana/web3.js";
 import { agregarCashbackAlCobro, leerConfig, leerReserva } from "@/lib/lealtad";
+import {
+  agregarComprobanteAlCobro,
+  leerConfig as leerConfigReconocimientos,
+} from "@/lib/reconocimientos";
 import { useCallback, useState } from "react";
 import { ConnectButton } from "./ConnectButton";
 
@@ -36,6 +40,7 @@ export function MerchantCashout() {
   const [signature, setSignature] = useState<string | null>(null);
   const [beneficiario, setBeneficiario] = useState("");
   const [cashbackMsg, setCashbackMsg] = useState<string | null>(null);
+  const [comprobanteMsg, setComprobanteMsg] = useState<{ texto: string; asset: string } | null>(null);
 
   const handleCashout = useCallback(async () => {
     if (!publicKey || !connected || !pda.trim()) return;
@@ -45,6 +50,7 @@ export function MerchantCashout() {
     setMessage(null);
     setSignature(null);
     setCashbackMsg(null);
+    setComprobanteMsg(null);
 
     try {
       const res = await fetch(
@@ -80,8 +86,10 @@ export function MerchantCashout() {
       if (beneficiario.trim() && !config) {
         throw new Error("Para dar cashback primero configura tu token en la sección Cashback.");
       }
-      if (config) {
-        const reserva = await leerReserva(connection, new PublicKey(pda.trim()));
+      const configNft = leerConfigReconocimientos(publicKey);
+      const reservaPda = new PublicKey(pda.trim());
+      const reserva = config || configNft ? await leerReserva(connection, reservaPda) : null;
+      if (config && reserva) {
         cashback = await agregarCashbackAlCobro({
           connection,
           tx,
@@ -92,8 +100,25 @@ export function MerchantCashout() {
         });
       }
 
+      // Día 3 · reconocimientos: si el comercio tiene colección Core, el
+      // comprobante del cobro también va en la MISMA transacción.
+      let comprobante: Awaited<ReturnType<typeof agregarComprobanteAlCobro>> | null = null;
+      if (configNft && reserva) {
+        comprobante = await agregarComprobanteAlCobro({
+          connection,
+          tx,
+          comercio: publicKey,
+          config: configNft,
+          reservaPda,
+          receptor: reserva.receiver,
+          owner: beneficiario.trim() ? new PublicKey(beneficiario.trim()) : undefined,
+        });
+      }
+
       setStatus("signing");
-      const sig = await sendTransaction(tx, connection);
+      const sig = await sendTransaction(tx, connection, {
+        signers: comprobante ? [comprobante.firmante] : [],
+      });
 
       setStatus("confirming");
       const { blockhash, lastValidBlockHeight } =
@@ -110,6 +135,10 @@ export function MerchantCashout() {
       if (cashback) {
         const b = cashback.beneficiario.toBase58();
         setCashbackMsg(`Cashback: ${cashback.texto} → ${b.slice(0, 4)}…${b.slice(-4)}`);
+      }
+      if (comprobante) {
+        const extra = comprobante.proximo ? ` · próximo reconocimiento en el cobro ${comprobante.proximo}` : "";
+        setComprobanteMsg({ texto: `${comprobante.nombre}${extra}`, asset: comprobante.asset });
       }
       setStatus("done");
     } catch (err) {
@@ -180,7 +209,7 @@ export function MerchantCashout() {
             textTransform: "uppercase",
           }}
         >
-          Wallet que recibe el cashback (opcional)
+          Wallet que recibe el cashback y el comprobante (opcional)
         </span>
         <input
           type="text"
@@ -238,6 +267,17 @@ export function MerchantCashout() {
         <p style={{ margin: 0, fontSize: 13, color: accent, fontFamily: "ui-monospace, monospace" }}>
           🎁 {cashbackMsg}
         </p>
+      )}
+
+      {comprobanteMsg && (
+        <a
+          href={`https://core.metaplex.com/explorer/${comprobanteMsg.asset}?env=devnet`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ fontSize: 13, color: accent, fontFamily: "ui-monospace, monospace", textDecoration: "none" }}
+        >
+          🏅 {comprobanteMsg.texto} ↗
+        </a>
       )}
 
       {signature && (

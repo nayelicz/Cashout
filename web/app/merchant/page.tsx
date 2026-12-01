@@ -7,6 +7,11 @@ const Cashback = dynamic(
   { ssr: false, loading: () => null }
 );
 
+const Reconocimientos = dynamic(
+  () => import("@/components/Reconocimientos").then((m) => m.Reconocimientos),
+  { ssr: false, loading: () => null }
+);
+
 const MerchantCashout = dynamic(
   () => import("@/components/MerchantCashout").then((m) => m.MerchantCashout),
   { ssr: false, loading: () => null }
@@ -89,6 +94,27 @@ export default function MerchantPage() {
         }}
       >
         <Cashback />
+      </div>
+
+      <h2
+        id="reconocimientos"
+        style={{ margin: "40px 0 8px", fontSize: 20, fontWeight: 700, color: fg }}
+      >
+        Reconocimientos del comercio
+      </h2>
+      <p style={{ margin: "0 0 20px", fontSize: 14, lineHeight: 1.55, color: fgMuted }}>
+        NFTs con Metaplex Core. Cada cobro emite un comprobante para el receptor en la misma transacción, y los
+        cobros 1, 3 y 5 de cada receptor son reconocimientos.
+      </p>
+      <div
+        style={{
+          padding: "24px",
+          border: `1px solid ${border}`,
+          borderRadius: 12,
+          background: "#151223",
+        }}
+      >
+        <Reconocimientos />
       </div>
     </main>
   );

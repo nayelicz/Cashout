@@ -316,6 +316,8 @@ El comercio crea una **colección de Metaplex Core** y, en cada cobro, el recept
 - Si la reserva ya tiene comprobante en la colección, el frontend no la envía.
 - Si se intenta cobrar otra vez la misma reserva, el programa rechaza `validate_cashout` y, como todo va en una transacción, tampoco se emite comprobante ni cashback.
 
+**Instalación en Windows:** `web/.npmrc` activa `ignore-scripts` y `legacy-peer-deps`, así que basta con `npm install`. Sin `ignore-scripts`, la instalación falla porque `@stellar/stellar-sdk` (dependencia del adaptador Trezor) corre `yarn setup || true`. Next se actualizó a **14.2.35**, la versión corregida de la rama 14.x según el [aviso de seguridad de Next.js del 11 de diciembre de 2025](https://nextjs.org/blog/security-update-2025-12-11).
+
 **Limitaciones:**
 - La comprobación de duplicados y el conteo se hacen en el frontend antes de enviar; dos cobros simultáneos de la misma wallet podrían recibir el mismo número de cobro.
 - Borrar la configuración local no borra la colección ni los comprobantes.
